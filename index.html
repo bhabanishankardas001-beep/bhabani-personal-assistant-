@@ -1,0 +1,2064 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0f19" />
+  <meta name="description" content="AstraMind AI — Live web-connected AI chatbot with step-by-step thinking traces and verified citations." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AstraMind AI" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <title>AstraMind AI — Live Web &amp; Thinking Chatbot</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
+
+    /* Markdown Prose Styling */
+    .md-body p { margin-bottom: 0.7rem; line-height: 1.65; }
+    .md-body p:last-child { margin-bottom: 0; }
+    .md-body h2 { font-size: 1.08rem; font-weight: 700; margin: 1rem 0 0.45rem; }
+    .md-body h3 { font-size: 0.98rem; font-weight: 600; margin: 0.85rem 0 0.35rem; }
+    .md-body ul { list-style-type: disc; padding-left: 1.3rem; margin-bottom: 0.75rem; }
+    .md-body ol { list-style-type: decimal; padding-left: 1.3rem; margin-bottom: 0.75rem; }
+    .md-body li { margin-bottom: 0.3rem; line-height: 1.6; }
+    .md-body blockquote {
+      border-left: 3px solid #6366f1;
+      padding: 0.35rem 0.85rem;
+      margin: 0.65rem 0;
+      background: rgba(99, 102, 241, 0.08);
+      border-radius: 0 0.5rem 0.5rem 0;
+      font-style: italic;
+    }
+    .md-body code.inline-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85em;
+      padding: 0.12rem 0.38rem;
+      border-radius: 0.35rem;
+      background: rgba(148, 163, 184, 0.18);
+    }
+    .md-body pre.code-block {
+      margin: 0.75rem 0;
+      border-radius: 0.65rem;
+      overflow-x: auto;
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .md-body pre.code-block code {
+      display: block;
+      padding: 0.85rem 1rem;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .cite-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 600;
+      min-width: 1.15rem;
+      height: 1.15rem;
+      padding: 0 0.28rem;
+      margin: 0 0.1rem;
+      border-radius: 9999px;
+      background: rgba(99, 102, 241, 0.16);
+      color: #818cf8;
+      text-decoration: none;
+      vertical-align: super;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    html:not(.dark) .cite-badge {
+      background: rgba(79, 70, 229, 0.12);
+      color: #4f46e5;
+    }
+    .cite-badge:hover {
+      background: #6366f1;
+      color: #ffffff;
+    }
+
+    @keyframes pulseDot {
+      0%, 80%, 100% { transform: scale(0.75); opacity: 0.45; }
+      40% { transform: scale(1.1); opacity: 1; }
+    }
+    .typing-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: currentColor;
+      display: inline-block;
+      animation: pulseDot 1.25s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.18s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.36s; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#0b0f19] dark:text-slate-100 h-full flex overflow-hidden selection:bg-indigo-500/30">
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 max-w-[82vw] bg-white dark:bg-[#0f1525] border-r border-slate-200 dark:border-slate-800/80 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
+    <!-- Brand Header -->
+    <div class="h-14 px-4 flex items-center justify-between border-b border-slate-200 dark:border-slate-800/80 shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-500 flex items-center justify-center text-white shadow-sm shrink-0">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="font-bold text-sm tracking-tight truncate">AstraMind AI</div>
+          <div id="sidebarEngineBadge" class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium truncate">Live Web Engine</div>
+        </div>
+      </div>
+      <button id="closeSidebarBtn" type="button" class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close sidebar">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <!-- New Chat Button -->
+    <div class="p-3 shrink-0">
+      <button id="newChatBtn" type="button" class="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white text-sm font-medium shadow-sm transition">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>New Chat</span>
+      </button>
+    </div>
+
+    <!-- Reasoning Mode Selector -->
+    <div class="px-3 pb-3 shrink-0">
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-1.5 mb-1.5">Intelligence Mode</div>
+      <div id="modeList" class="grid grid-cols-2 gap-1.5">
+        <button type="button" data-mode="auto" class="mode-btn flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium border transition text-left">
+          <i data-lucide="globe" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="truncate">Auto Web</span>
+        </button>
+        <button type="button" data-mode="deep" class="mode-btn flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium border transition text-left">
+          <i data-lucide="brain" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="truncate">Deep Think</span>
+        </button>
+        <button type="button" data-mode="research" class="mode-btn flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium border transition text-left">
+          <i data-lucide="book-open" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="truncate">Research</span>
+        </button>
+        <button type="button" data-mode="quick" class="mode-btn flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium border transition text-left">
+          <i data-lucide="zap" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="truncate">Quick</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Chat History -->
+    <div class="flex-1 overflow-y-auto px-3 pb-3">
+      <div class="flex items-center justify-between px-1.5 mb-1.5">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Recent Chats</span>
+        <span id="chatCountBadge" class="text-[11px] text-slate-400 dark:text-slate-500">0</span>
+      </div>
+      <div id="chatHistoryList" class="space-y-1"></div>
+    </div>
+
+    <!-- Sidebar Footer -->
+    <div class="p-3 border-t border-slate-200 dark:border-slate-800/80 space-y-1.5 shrink-0">
+      <button id="installAppBtn" type="button" class="hidden w-full items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition">
+        <i data-lucide="smartphone" class="w-4 h-4"></i>
+        <span>Install App</span>
+      </button>
+      <button id="openSettingsBtn" type="button" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
+        <span class="flex items-center gap-2">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-500"></i>
+          <span>API &amp; Engine Settings</span>
+        </span>
+        <span id="providerPill" class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">Free</span>
+      </button>
+      <button id="exportChatBtn" type="button" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition">
+        <i data-lucide="download" class="w-4 h-4"></i>
+        <span>Export Chat (.md)</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex flex-col min-w-0 h-full relative">
+    <!-- Top Header -->
+    <header class="h-14 px-3 sm:px-5 border-b border-slate-200 dark:border-slate-800/80 bg-white/85 dark:bg-[#0b0f19]/85 backdrop-blur-md flex items-center justify-between gap-2 shrink-0 z-20">
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="openSidebarBtn" type="button" class="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Open sidebar">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <h1 id="activeChatTitle" class="text-sm font-semibold truncate text-slate-800 dark:text-slate-100">New Conversation</h1>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Web Search Toggle -->
+        <button id="webToggleBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition" title="Toggle Live Internet Data Search">
+          <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Web</span>
+          <span id="webToggleState" class="text-[10px] font-bold uppercase">On</span>
+        </button>
+
+        <!-- Thinking Toggle -->
+        <button id="thinkToggleBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition" title="Toggle Step-by-Step Thinking Trace">
+          <i data-lucide="brain" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Think</span>
+          <span id="thinkToggleState" class="text-[10px] font-bold uppercase">On</span>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button id="themeToggleBtn" type="button" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Switch Light / Dark Theme" aria-label="Toggle theme">
+          <i id="themeIcon" data-lucide="sun" class="w-4 h-4"></i>
+        </button>
+
+        <!-- Header Settings Shortcut -->
+        <button id="headerSettingsBtn" type="button" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="API &amp; Engine Settings" aria-label="Settings">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Chat Messages Viewport -->
+    <main id="chatScrollArea" class="flex-1 overflow-y-auto px-3 sm:px-6 py-5 scroll-smooth">
+      <div id="chatContainer" class="max-w-3xl mx-auto w-full space-y-6">
+        <!-- Populated dynamically: Welcome View OR Message Thread -->
+      </div>
+    </main>
+
+    <!-- Bottom Input Composer -->
+    <footer class="px-3 sm:px-6 pb-4 pt-2 bg-gradient-to-t from-slate-50 via-slate-50/95 to-transparent dark:from-[#0b0f19] dark:via-[#0b0f19]/95 dark:to-transparent shrink-0">
+      <div class="max-w-3xl mx-auto w-full">
+        <div class="relative rounded-2xl bg-white dark:bg-[#131a2c] border border-slate-200 dark:border-slate-700/80 shadow-lg shadow-slate-900/5 dark:shadow-black/30 focus-within:border-indigo-500 dark:focus-within:border-indigo-500 transition">
+          <textarea
+            id="promptInput"
+            rows="1"
+            placeholder="Ask anything — search live web data, compare concepts, check weather, find papers, or solve math..."
+            class="w-full bg-transparent resize-none px-4 pt-3.5 pb-12 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none max-h-44 overflow-y-auto"
+          ></textarea>
+
+          <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 min-w-0">
+              <span id="composerModeTag" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-medium shrink-0">
+                <i data-lucide="globe" class="w-3 h-3"></i>
+                <span>Auto Web</span>
+              </span>
+              <span id="composerHint" class="hidden sm:inline truncate">Live sources: Wikipedia, Crossref, Open-Meteo, HN, Open Library, Dictionary</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="stopGenBtn" type="button" class="hidden items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 hover:bg-rose-500/25 text-xs font-semibold transition">
+                <i data-lucide="square" class="w-3 h-3 fill-current"></i>
+                <span>Stop</span>
+              </button>
+              <button id="sendBtn" type="button" class="flex items-center justify-center w-9 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white shadow-sm transition" aria-label="Send message">
+                <i data-lucide="arrow-up" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="mt-1.5 text-center text-[11px] text-slate-400 dark:text-slate-500">
+          AstraMind searches live internet APIs in real time and cites its sources. Connect a Gemini or OpenAI key in Settings for full LLM generation.
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Settings & API Modal -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
+    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-500"></i>
+          <h2 class="text-sm font-bold">AI Engine &amp; Internet Data Settings</h2>
+        </div>
+        <button id="closeSettingsBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-sm">
+        <!-- Provider Selector -->
+        <div>
+          <label for="providerSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">AI Backend Provider</label>
+          <select id="providerSelect" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-indigo-500">
+            <option value="builtin">Built-in Live Web + Reasoning Engine (Free, No Key)</option>
+            <option value="gemini">Google Gemini API (with Google Search Grounding)</option>
+            <option value="openai">OpenAI-Compatible API (OpenAI / Groq / OpenRouter)</option>
+          </select>
+          <p id="providerDesc" class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+            Queries live public internet APIs (Wikipedia, Crossref, Open-Meteo, Hacker News, Open Library, Dictionary, REST Countries) and synthesizes structured answers with thinking traces.
+          </p>
+        </div>
+
+        <!-- Gemini Settings Block -->
+        <div id="geminiFields" class="hidden space-y-3 p-3.5 rounded-xl bg-indigo-500/5 border border-indigo-500/20">
+          <div>
+            <label for="geminiKeyInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Gemini API Key</label>
+            <input id="geminiKeyInput" type="password" placeholder="AIza..." class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="geminiModelSelect" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Model</label>
+              <select id="geminiModelSelect" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-indigo-500">
+                <option value="gemini-2.5-flash">gemini-2.5-flash (Fast + Search)</option>
+                <option value="gemini-2.5-pro">gemini-2.5-pro (Deep Reasoning)</option>
+                <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+              </select>
+            </div>
+            <div class="flex items-end pb-1">
+              <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none">
+                <input id="geminiSearchCheck" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <span>Enable Google Search Grounding</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- OpenAI-Compatible Settings Block -->
+        <div id="openaiFields" class="hidden space-y-3 p-3.5 rounded-xl bg-cyan-500/5 border border-cyan-500/20">
+          <div>
+            <label for="openaiUrlInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">API Endpoint URL</label>
+            <input id="openaiUrlInput" type="text" value="https://api.openai.com/v1/chat/completions" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="openaiKeyInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">API Key</label>
+              <input id="openaiKeyInput" type="password" placeholder="sk-..." class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label for="openaiModelInput" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Model Name</label>
+              <input id="openaiModelInput" type="text" value="gpt-4o-mini" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-indigo-500" />
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">When Web Search is On, AstraMind fetches live internet context first and injects it into your model's prompt for up-to-date grounded answers.</p>
+        </div>
+
+        <!-- System Instructions -->
+        <div>
+          <label for="systemPromptInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">System Instructions (Persona)</label>
+          <textarea id="systemPromptInput" rows="3" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-indigo-500" placeholder="e.g., Be concise, analytical, and cite web sources clearly."></textarea>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+          <div class="text-xs text-slate-500 dark:text-slate-400">Keys are stored only in your browser.</div>
+          <button id="clearAllChatsBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition">Clear All History</button>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 flex items-center justify-end gap-2">
+        <button id="cancelSettingsBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">Cancel</button>
+        <button id="saveSettingsBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. STATE & STORAGE (Sandbox-safe localStorage)
+      // =========================================================================
+      const STORAGE_KEY = 'astramind_ai_state_v1';
+
+      const DEFAULT_SETTINGS = {
+        provider: 'builtin', // 'builtin' | 'gemini' | 'openai'
+        geminiKey: '',
+        geminiModel: 'gemini-2.5-flash',
+        geminiSearch: true,
+        openaiUrl: 'https://api.openai.com/v1/chat/completions',
+        openaiKey: '',
+        openaiModel: 'gpt-4o-mini',
+        systemPrompt: 'You are AstraMind AI, a thoughtful, accurate assistant. Reason step by step, verify facts with live internet data when available, and cite sources clearly.',
+        webSearch: true,
+        showThinking: true,
+        mode: 'auto', // 'auto' | 'deep' | 'research' | 'quick'
+        theme: 'dark'
+      };
+
+      const state = {
+        chats: [],
+        activeChatId: null,
+        settings: Object.assign({}, DEFAULT_SETTINGS),
+        isGenerating: false,
+        abortController: null,
+        stopStreamFlag: false,
+        speakingMsgId: null,
+        confirmClearArmed: false
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.chats)) state.chats = parsed.chats;
+            if (parsed.activeChatId) state.activeChatId = parsed.activeChatId;
+            if (parsed.settings) {
+              state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings);
+            }
+          }
+        } catch (_) {
+          // Ignore sandbox storage errors
+        }
+        if (!state.chats.length) {
+          createNewChat(false);
+        } else if (!state.chats.some(c => c.id === state.activeChatId)) {
+          state.activeChatId = state.chats[0].id;
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            chats: state.chats,
+            activeChatId: state.activeChatId,
+            settings: state.settings
+          }));
+        } catch (_) {
+          // Ignore quota or sandbox errors
+        }
+      }
+
+      function getActiveChat() {
+        return state.chats.find(c => c.id === state.activeChatId) || state.chats[0];
+      }
+
+      function uid(prefix) {
+        return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      // =========================================================================
+      // 2. DOM REFERENCES
+      // =========================================================================
+      const dom = {
+        sidebar: document.getElementById('sidebar'),
+        sidebarBackdrop: document.getElementById('sidebarBackdrop'),
+        openSidebarBtn: document.getElementById('openSidebarBtn'),
+        closeSidebarBtn: document.getElementById('closeSidebarBtn'),
+        newChatBtn: document.getElementById('newChatBtn'),
+        chatHistoryList: document.getElementById('chatHistoryList'),
+        chatCountBadge: document.getElementById('chatCountBadge'),
+        sidebarEngineBadge: document.getElementById('sidebarEngineBadge'),
+        providerPill: document.getElementById('providerPill'),
+        activeChatTitle: document.getElementById('activeChatTitle'),
+        webToggleBtn: document.getElementById('webToggleBtn'),
+        webToggleState: document.getElementById('webToggleState'),
+        thinkToggleBtn: document.getElementById('thinkToggleBtn'),
+        thinkToggleState: document.getElementById('thinkToggleState'),
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        themeIcon: document.getElementById('themeIcon'),
+        openSettingsBtn: document.getElementById('openSettingsBtn'),
+        headerSettingsBtn: document.getElementById('headerSettingsBtn'),
+        exportChatBtn: document.getElementById('exportChatBtn'),
+        chatScrollArea: document.getElementById('chatScrollArea'),
+        chatContainer: document.getElementById('chatContainer'),
+        promptInput: document.getElementById('promptInput'),
+        sendBtn: document.getElementById('sendBtn'),
+        stopGenBtn: document.getElementById('stopGenBtn'),
+        composerModeTag: document.getElementById('composerModeTag'),
+        modeBtns: Array.from(document.querySelectorAll('.mode-btn')),
+        settingsModal: document.getElementById('settingsModal'),
+        closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+        cancelSettingsBtn: document.getElementById('cancelSettingsBtn'),
+        saveSettingsBtn: document.getElementById('saveSettingsBtn'),
+        providerSelect: document.getElementById('providerSelect'),
+        providerDesc: document.getElementById('providerDesc'),
+        geminiFields: document.getElementById('geminiFields'),
+        geminiKeyInput: document.getElementById('geminiKeyInput'),
+        geminiModelSelect: document.getElementById('geminiModelSelect'),
+        geminiSearchCheck: document.getElementById('geminiSearchCheck'),
+        openaiFields: document.getElementById('openaiFields'),
+        openaiUrlInput: document.getElementById('openaiUrlInput'),
+        openaiKeyInput: document.getElementById('openaiKeyInput'),
+        openaiModelInput: document.getElementById('openaiModelInput'),
+        systemPromptInput: document.getElementById('systemPromptInput'),
+        clearAllChatsBtn: document.getElementById('clearAllChatsBtn'),
+        toast: document.getElementById('toast')
+      };
+
+      // =========================================================================
+      // 3. UTILITIES (Toast, Clipboard, Safe Math Parser, Markdown Renderer)
+      // =========================================================================
+      let toastTimer = null;
+      function showToast(msg) {
+        dom.toast.textContent = msg;
+        dom.toast.classList.remove('opacity-0');
+        dom.toast.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          dom.toast.classList.remove('opacity-100');
+          dom.toast.classList.add('opacity-0');
+        }, 2300);
+      }
+
+      function copyToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard')).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Copied to clipboard');
+        } catch (_) {
+          showToast('Could not copy text');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Safe recursive-descent arithmetic parser (no eval)
+      function evaluateSafeMath(expr) {
+        const cleaned = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/\^/g, '**').replace(/,/g, '');
+        if (!/^[\d\s+\-*/().%]+$/.test(cleaned.replace(/\*\*/g, '^'))) return null;
+        const tokens = [];
+        let i = 0;
+        while (i < cleaned.length) {
+          const ch = cleaned[i];
+          if (/\s/.test(ch)) { i++; continue; }
+          if (/\d|\./.test(ch)) {
+            let num = '';
+            while (i < cleaned.length && /[\d.]/.test(cleaned[i])) num += cleaned[i++];
+            if (isNaN(Number(num))) return null;
+            tokens.push({ type: 'num', value: Number(num) });
+          } else if (ch === '*' && cleaned[i + 1] === '*') {
+            tokens.push({ type: 'op', value: '**' });
+            i += 2;
+          } else if ('+-*/()%'.includes(ch)) {
+            tokens.push({ type: 'op', value: ch });
+            i++;
+          } else {
+            return null;
+          }
+        }
+        let pos = 0;
+        function parseExpr() {
+          let left = parseTerm();
+          while (pos < tokens.length && (tokens[pos].value === '+' || tokens[pos].value === '-')) {
+            const op = tokens[pos++].value;
+            const right = parseTerm();
+            left = op === '+' ? left + right : left - right;
+          }
+          return left;
+        }
+        function parseTerm() {
+          let left = parsePow();
+          while (pos < tokens.length && (tokens[pos].value === '*' || tokens[pos].value === '/' || tokens[pos].value === '%')) {
+            const op = tokens[pos++].value;
+            const right = parsePow();
+            if (op === '*') left *= right;
+            else if (op === '/') left = right === 0 ? NaN : left / right;
+            else left = right === 0 ? NaN : left % right;
+          }
+          return left;
+        }
+        function parsePow() {
+          let base = parseUnary();
+          if (pos < tokens.length && tokens[pos].value === '**') {
+            pos++;
+            const exp = parsePow();
+            return Math.pow(base, exp);
+          }
+          return base;
+        }
+        function parseUnary() {
+          if (pos < tokens.length && tokens[pos].value === '-') { pos++; return -parseUnary(); }
+          if (pos < tokens.length && tokens[pos].value === '+') { pos++; return parseUnary(); }
+          return parsePrimary();
+        }
+        function parsePrimary() {
+          if (pos >= tokens.length) return NaN;
+          const tok = tokens[pos];
+          if (tok.type === 'num') { pos++; return tok.value; }
+          if (tok.value === '(') {
+            pos++;
+            const val = parseExpr();
+            if (pos < tokens.length && tokens[pos].value === ')') pos++;
+            return val;
+          }
+          return NaN;
+        }
+        const res = parseExpr();
+        if (pos !== tokens.length || !isFinite(res)) return null;
+        return res;
+      }
+
+      // Clean Markdown -> HTML renderer with inline citation links [1], [2]
+      function renderMarkdown(md, sources) {
+        const srcList = Array.isArray(sources) ? sources : [];
+        const codeBlocks = [];
+        let text = String(md || '').replace(/\r\n/g, '\n');
+
+        // Extract fenced code blocks
+        text = text.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, function (_, lang, code) {
+          const idx = codeBlocks.length;
+          codeBlocks.push({ lang: lang || 'code', code: code.replace(/\n$/, '') });
+          return '@@CODEBLOCK_' + idx + '@@';
+        });
+
+        const lines = text.split('\n');
+        let html = '';
+        let inUl = false;
+        let inOl = false;
+
+        function closeLists() {
+          if (inUl) { html += '</ul>'; inUl = false; }
+          if (inOl) { html += '</ol>'; inOl = false; }
+        }
+
+        function formatInline(str) {
+          let s = escapeHtml(str);
+          // Inline code
+          s = s.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
+          // Links [label](https://...)
+          s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-indigo-500 dark:text-indigo-400 underline underline-offset-2 hover:text-indigo-400">$1</a>');
+          // Bold & Italic
+          s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+          s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+          // Citation badges [1], [2]
+          s = s.replace(/\[(\d+)\]/g, function (match, numStr) {
+            const idx = parseInt(numStr, 10) - 1;
+            if (srcList[idx] && srcList[idx].url) {
+              return '<a class="cite-badge" href="' + escapeHtml(srcList[idx].url) + '" target="_blank" rel="noopener noreferrer" title="' + escapeHtml(srcList[idx].title || srcList[idx].source || 'Source') + '">' + numStr + '</a>';
+            }
+            return match;
+          });
+          return s;
+        }
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i].trim();
+          if (!line) {
+            closeLists();
+            continue;
+          }
+          const cbMatch = line.match(/^@@CODEBLOCK_(\d+)@@$/);
+          if (cbMatch) {
+            closeLists();
+            const block = codeBlocks[parseInt(cbMatch[1], 10)];
+            html += '<pre class="code-block"><div class="flex items-center justify-between px-3 py-1.5 text-[11px] text-slate-400 border-b border-slate-800 bg-slate-900/90"><span>' + escapeHtml(block.lang) + '</span><button type="button" class="copy-code-btn text-indigo-400 hover:text-indigo-300 font-medium" data-code="' + encodeURIComponent(block.code) + '">Copy</button></div><code>' + escapeHtml(block.code) + '</code></pre>';
+            continue;
+          }
+          if (line.startsWith('### ')) {
+            closeLists();
+            html += '<h3>' + formatInline(line.slice(4)) + '</h3>';
+          } else if (line.startsWith('## ')) {
+            closeLists();
+            html += '<h2>' + formatInline(line.slice(3)) + '</h2>';
+          } else if (line.startsWith('> ')) {
+            closeLists();
+            html += '<blockquote>' + formatInline(line.slice(2)) + '</blockquote>';
+          } else if (/^[-*]\s+/.test(line)) {
+            if (inOl) { html += '</ol>'; inOl = false; }
+            if (!inUl) { html += '<ul>'; inUl = true; }
+            html += '<li>' + formatInline(line.replace(/^[-*]\s+/, '')) + '</li>';
+          } else if (/^\d+\.\s+/.test(line)) {
+            if (inUl) { html += '</ul>'; inUl = false; }
+            if (!inOl) { html += '<ol>'; inOl = true; }
+            html += '<li>' + formatInline(line.replace(/^\d+\.\s+/, '')) + '</li>';
+          } else {
+            closeLists();
+            html += '<p>' + formatInline(line) + '</p>';
+          }
+        }
+        closeLists();
+        return html;
+      }
+
+      // =========================================================================
+      // 4. LIVE INTERNET DATA CONNECTORS (Keyless, CORS-Enabled Public APIs)
+      // =========================================================================
+      async function fetchJsonWithTimeout(url, options, timeoutMs) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs || 8000);
+        try {
+          const opts = Object.assign({}, options || {}, { signal: controller.signal });
+          const res = await fetch(url, opts);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return await res.json();
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function searchWikipedia(query, limit) {
+        const max = limit || 3;
+        const searchUrl = 'https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=' +
+          encodeURIComponent(query) + '&srlimit=' + max + '&utf8=&format=json&origin=*';
+        const data = await fetchJsonWithTimeout(searchUrl, null, 7500);
+        const hits = (data && data.query && data.query.search) ? data.query.search : [];
+        if (!hits.length) return [];
+
+        const titles = hits.map(h => h.title).join('|');
+        const extractUrl = 'https://en.wikipedia.org/w/api.php?action=query&prop=extracts|info&exintro=1&explaintext=1&inprop=url&titles=' +
+          encodeURIComponent(titles) + '&format=json&origin=*';
+        const extData = await fetchJsonWithTimeout(extractUrl, null, 7500);
+        const pages = (extData && extData.query && extData.query.pages) ? Object.values(extData.query.pages) : [];
+
+        return hits.map(h => {
+          const page = pages.find(p => p.title === h.title) || {};
+          const rawExtract = (page.extract || '').trim();
+          const cleanSnippet = (h.snippet || '').replace(/<[^>]+>/g, '');
+          return {
+            source: 'Wikipedia',
+            icon: 'globe',
+            title: h.title,
+            url: page.fullurl || ('https://en.wikipedia.org/wiki/' + encodeURIComponent(h.title.replace(/ /g, '_'))),
+            summary: rawExtract || cleanSnippet
+          };
+        }).filter(item => item.summary && item.summary.length > 20);
+      }
+
+      async function fetchWeather(city) {
+        const geoUrl = 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(city) + '&count=1&language=en&format=json';
+        const geo = await fetchJsonWithTimeout(geoUrl, null, 7000);
+        if (!geo || !geo.results || !geo.results.length) return null;
+        const place = geo.results[0];
+        const wxUrl = 'https://api.open-meteo.com/v1/forecast?latitude=' + place.latitude +
+          '&longitude=' + place.longitude +
+          '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=3';
+        const wx = await fetchJsonWithTimeout(wxUrl, null, 7000);
+        if (!wx || !wx.current) return null;
+
+        const wmoMap = {
+          0: 'Clear sky', 1: 'Mainly clear', 2: 'Partly cloudy', 3: 'Overcast',
+          45: 'Foggy', 48: 'Depositing rime fog', 51: 'Light drizzle', 53: 'Moderate drizzle',
+          55: 'Dense drizzle', 61: 'Slight rain', 63: 'Moderate rain', 65: 'Heavy rain',
+          71: 'Slight snow', 73: 'Moderate snow', 75: 'Heavy snow', 80: 'Rain showers',
+          81: 'Moderate rain showers', 82: 'Violent rain showers', 95: 'Thunderstorm',
+          96: 'Thunderstorm with hail', 99: 'Severe thunderstorm'
+        };
+        const cond = wmoMap[wx.current.weather_code] || 'Variable conditions';
+        return {
+          placeName: [place.name, place.admin1, place.country].filter(Boolean).join(', '),
+          temp: wx.current.temperature_2m,
+          feelsLike: wx.current.apparent_temperature,
+          humidity: wx.current.relative_humidity_2m,
+          wind: wx.current.wind_speed_10m,
+          condition: cond,
+          daily: wx.daily,
+          source: {
+            source: 'Open-Meteo',
+            icon: 'cloud-sun',
+            title: 'Live Weather: ' + place.name,
+            url: 'https://open-meteo.com/',
+            summary: cond + ', ' + wx.current.temperature_2m + '°C (feels like ' + wx.current.apparent_temperature + '°C), humidity ' + wx.current.relative_humidity_2m + '%, wind ' + wx.current.wind_speed_10m + ' km/h.'
+          }
+        };
+      }
+
+      async function searchCrossref(query, rows) {
+        const url = 'https://api.crossref.org/works?query=' + encodeURIComponent(query) + '&rows=' + (rows || 3) + '&sort=relevance';
+        const data = await fetchJsonWithTimeout(url, null, 8000);
+        const items = (data && data.message && data.message.items) ? data.message.items : [];
+        return items.map(item => {
+          const title = Array.isArray(item.title) ? item.title[0] : (item.title || 'Untitled Paper');
+          const authors = Array.isArray(item.author)
+            ? item.author.slice(0, 2).map(a => [a.given, a.family].filter(Boolean).join(' ')).join(', ') + (item.author.length > 2 ? ' et al.' : '')
+            : 'Academic Author';
+          const year = (item.published && item.published['date-parts'] && item.published['date-parts'][0])
+            ? item.published['date-parts'][0][0]
+            : ((item.created && item.created['date-parts'] && item.created['date-parts'][0]) ? item.created['date-parts'][0][0] : 'n.d.');
+          const journal = Array.isArray(item['container-title']) && item['container-title'][0] ? item['container-title'][0] : (item.publisher || 'Journal');
+          return {
+            source: 'Crossref',
+            icon: 'graduation-cap',
+            title: title,
+            url: item.URL || (item.DOI ? 'https://doi.org/' + item.DOI : 'https://search.crossref.org/'),
+            summary: authors + ' (' + year + '). Published in ' + journal + '.'
+          };
+        });
+      }
+
+      async function searchHackerNews(query, limit) {
+        const url = 'https://hn.algolia.com/api/v1/search?query=' + encodeURIComponent(query) + '&tags=story&hitsPerPage=' + (limit || 3);
+        const data = await fetchJsonWithTimeout(url, null, 7000);
+        const hits = (data && data.hits) ? data.hits : [];
+        return hits.filter(h => h.title).map(h => ({
+          source: 'Hacker News',
+          icon: 'newspaper',
+          title: h.title,
+          url: h.url || ('https://news.ycombinator.com/item?id=' + h.objectID),
+          summary: (h.points || 0) + ' points · ' + (h.num_comments || 0) + ' comments · Posted ' + (h.created_at ? h.created_at.slice(0, 10) : 'recently')
+        }));
+      }
+
+      async function searchOpenLibrary(query, limit) {
+        const url = 'https://openlibrary.org/search.json?q=' + encodeURIComponent(query) + '&limit=' + (limit || 3);
+        const data = await fetchJsonWithTimeout(url, null, 7500);
+        const docs = (data && data.docs) ? data.docs : [];
+        return docs.map(d => ({
+          source: 'Open Library',
+          icon: 'book-open',
+          title: d.title + (d.first_publish_year ? ' (' + d.first_publish_year + ')' : ''),
+          url: d.key ? ('https://openlibrary.org' + d.key) : 'https://openlibrary.org/',
+          summary: 'By ' + (Array.isArray(d.author_name) ? d.author_name.slice(0, 2).join(', ') : 'Unknown Author') +
+            (d.first_publish_year ? ', first published in ' + d.first_publish_year + '.' : '.')
+        }));
+      }
+
+      async function fetchDictionary(word) {
+        const cleanWord = word.replace(/[^a-zA-Z-]/g, '').toLowerCase();
+        if (!cleanWord) return null;
+        const url = 'https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(cleanWord);
+        const data = await fetchJsonWithTimeout(url, null, 6500);
+        if (!Array.isArray(data) || !data.length) return null;
+        const entry = data[0];
+        const defs = [];
+        (entry.meanings || []).slice(0, 3).forEach(m => {
+          const d = m.definitions && m.definitions[0];
+          if (d) {
+            defs.push({
+              pos: m.partOfSpeech,
+              def: d.definition,
+              example: d.example || ''
+            });
+          }
+        });
+        return {
+          word: entry.word,
+          phonetic: entry.phonetic || '',
+          defs: defs,
+          source: {
+            source: 'Dictionary API',
+            icon: 'book-a',
+            title: 'Definition: ' + entry.word,
+            url: (entry.sourceUrls && entry.sourceUrls[0]) || ('https://en.wiktionary.org/wiki/' + encodeURIComponent(entry.word)),
+            summary: defs.map(x => '(' + x.pos + ') ' + x.def).join(' ')
+          }
+        };
+      }
+
+      async function fetchCountryInfo(countryName) {
+        const url = 'https://restcountries.com/v3.1/name/' + encodeURIComponent(countryName);
+        const data = await fetchJsonWithTimeout(url, null, 6500);
+        if (!Array.isArray(data) || !data.length) return null;
+        const c = data[0];
+        const currencies = c.currencies ? Object.values(c.currencies).map(x => x.name + (x.symbol ? ' (' + x.symbol + ')' : '')).join(', ') : 'N/A';
+        const langs = c.languages ? Object.values(c.languages).slice(0, 4).join(', ') : 'N/A';
+        return {
+          name: c.name && c.name.common ? c.name.common : countryName,
+          official: c.name && c.name.official ? c.name.official : '',
+          capital: Array.isArray(c.capital) ? c.capital.join(', ') : 'N/A',
+          region: [c.subregion, c.region].filter(Boolean).join(', '),
+          population: typeof c.population === 'number' ? c.population.toLocaleString() : 'N/A',
+          area: typeof c.area === 'number' ? c.area.toLocaleString() + ' km²' : 'N/A',
+          currencies: currencies,
+          languages: langs,
+          source: {
+            source: 'REST Countries',
+            icon: 'map-pin',
+            title: (c.name && c.name.common ? c.name.common : countryName) + ' — Country Profile',
+            url: (c.maps && c.maps.googleMaps) || 'https://restcountries.com/',
+            summary: 'Capital: ' + (Array.isArray(c.capital) ? c.capital[0] : 'N/A') + ', Population: ' + (c.population ? c.population.toLocaleString() : 'N/A')
+          }
+        };
+      }
+
+      // =========================================================================
+      // 5. QUERY INTENT PARSER & BUILT-IN REASONING ENGINE
+      // =========================================================================
+      function extractCleanTopic(prompt) {
+        return prompt
+          .replace(/^(what is|what are|who is|who was|where is|when was|when did|why is|why do|how does|how do|how to|tell me about|explain|describe|summarize|give me info on|search for|look up|find)\s+/i, '')
+          .replace(/[?!.]+$/, '')
+          .trim();
+      }
+
+      function trimSentences(text, maxSentences) {
+        if (!text) return '';
+        const clean = text.replace(/\s+/g, ' ').trim();
+        const parts = clean.match(/[^.!?]+[.!?]+/g);
+        if (!parts) return clean.slice(0, 360);
+        return parts.slice(0, maxSentences || 3).join(' ').trim();
+      }
+
+      function resolveFollowUpQuery(prompt, history) {
+        const lower = prompt.toLowerCase().trim();
+        const isFollowUp = /^(tell me more|more details|explain further|why\??|how\??|give examples?|elaborate|and what about|continue|summarize that)/i.test(lower) ||
+          (lower.split(/\s+/).length <= 5 && /\b(it|that|this|they|them|he|she)\b/.test(lower));
+        if (!isFollowUp || !history.length) return { query: prompt, usedContext: false };
+        for (let i = history.length - 1; i >= 0; i--) {
+          if (history[i].role === 'user') {
+            const prevTopic = extractCleanTopic(history[i].content);
+            if (prevTopic && prevTopic.length > 2) {
+              return { query: prevTopic + ' ' + prompt, usedContext: true, prevTopic: prevTopic };
+            }
+          }
+        }
+        return { query: prompt, usedContext: false };
+      }
+
+      async function gatherLiveInternetContext(prompt, history, mode, onStatus) {
+        const trace = [];
+        const sources = [];
+        const contextChunks = [];
+        const resolved = resolveFollowUpQuery(prompt, history);
+        const workingPrompt = resolved.query;
+        const lower = workingPrompt.toLowerCase().trim();
+
+        trace.push('Analyzed prompt in **' + mode.toUpperCase() + '** mode' + (resolved.usedContext ? ' (linked with prior topic: "' + resolved.prevTopic + '")' : '') + '.');
+
+        // A. Direct Conversational / Identity / Math Checks
+        if (/^(hi|hello|hey|good morning|good afternoon|good evening|greetings)\b/i.test(prompt.trim()) && prompt.trim().split(/\s+/).length <= 5) {
+          trace.push('Detected conversational greeting — no external web lookup required.');
+          return {
+            intent: 'greeting',
+            trace,
+            sources,
+            contextChunks,
+            directAnswer: 'Hello! I\'m **AstraMind AI**. I can search live internet data resources (Wikipedia, academic papers via Crossref, real-time weather via Open-Meteo, Hacker News discussions, Open Library books, and Dictionary definitions) and walk through my thinking step by step.\n\nWhat would you like to explore today?'
+          };
+        }
+
+        if (/^(who are you|what are you|what can you do|how do you work)\??$/i.test(prompt.trim())) {
+          trace.push('Detected assistant capability inquiry.');
+          return {
+            intent: 'identity',
+            trace,
+            sources,
+            contextChunks,
+            directAnswer: 'I\'m **AstraMind AI**, an interactive chatbot built to combine **live internet data retrieval** with **transparent step-by-step reasoning**.\n\n### What I can do right now (no API key needed)\n- **Live Web Knowledge**: Searches Wikipedia, Wikidata, and REST Countries for factual explanations and side-by-side comparisons.\n- **Real-Time Weather**: Pulls live temperature, humidity, wind, and 3-day forecasts from Open-Meteo.\n- **Academic & Tech Research**: Finds peer-reviewed papers via Crossref, books via Open Library, and tech discussions via Hacker News.\n- **Math & Definitions**: Evaluates arithmetic expressions locally and looks up word definitions.\n- **Upgradeable LLM Engine**: Open **Settings** anytime to connect your own **Google Gemini** (with Google Search grounding) or **OpenAI-compatible** API key.'
+          };
+        }
+
+        // Math detection
+        const mathCandidate = prompt.replace(/^(calculate|compute|solve|what is|what's|=)\s*/i, '').replace(/[?=]+$/g, '').trim();
+        if (/^[\d\s+\-*/().%^×÷,]+$/.test(mathCandidate) && /\d/.test(mathCandidate) && /[+\-*/%^×÷]/.test(mathCandidate)) {
+          const val = evaluateSafeMath(mathCandidate);
+          if (val !== null) {
+            trace.push('Detected mathematical expression: `' + mathCandidate + '`.');
+            trace.push('Evaluated safely using built-in recursive-descent arithmetic parser → `' + val + '`.');
+            return {
+              intent: 'math',
+              trace,
+              sources,
+              contextChunks,
+              directAnswer: 'The result of `' + mathCandidate + '` is **' + (Number.isInteger(val) ? val.toLocaleString() : Number(val.toFixed(6))) + '**.'
+            };
+          }
+        }
+
+        if (!state.settings.webSearch) {
+          trace.push('Live Web Search is currently toggled **OFF**. Responding from built-in reasoning guidance.');
+          return {
+            intent: 'offline_mode',
+            trace,
+            sources,
+            contextChunks,
+            directAnswer: 'Live Web Search is currently turned **Off** in the top bar. Toggle **Web: On** to let me fetch live internet resources for "' + prompt.trim() + '", or connect a Gemini/OpenAI API key in **Settings** for general LLM reasoning.'
+          };
+        }
+
+        // B. Weather Intent
+        const weatherMatch = workingPrompt.match(/(?:weather|temperature|forecast|climate)\s+(?:in|for|at|of)\s+([a-zA-Z\s,.-]{2,40})/i) ||
+          workingPrompt.match(/([a-zA-Z\s]{2,30})\s+weather\b/i);
+        if (weatherMatch) {
+          const city = weatherMatch[1].replace(/[?!.]+$/, '').trim();
+          onStatus('Checking live weather for ' + city + '...');
+          trace.push('Detected live weather intent for **' + city + '**. Querying Open-Meteo Geocoding & Forecast APIs.');
+          try {
+            const wx = await fetchWeather(city);
+            if (wx) {
+              sources.push(wx.source);
+              trace.push('Retrieved live telemetry for **' + wx.placeName + '** (' + wx.temp + '°C, ' + wx.condition + ').');
+              let forecastLines = '';
+              if (wx.daily && Array.isArray(wx.daily.time)) {
+                forecastLines = '\n\n### 3-Day Outlook\n' + wx.daily.time.map((day, idx) =>
+                  '- **' + day + '**: High ' + wx.daily.temperature_2m_max[idx] + '°C / Low ' + wx.daily.temperature_2m_min[idx] + '°C · Rain chance: ' + (wx.daily.precipitation_probability_max[idx] ?? 0) + '%'
+                ).join('\n');
+              }
+              return {
+                intent: 'weather',
+                trace,
+                sources,
+                contextChunks: [wx.source.summary],
+                directAnswer: '### Live Weather in ' + wx.placeName + ' [1]\n- **Condition**: ' + wx.condition + '\n- **Temperature**: **' + wx.temp + '°C** (feels like ' + wx.feelsLike + '°C)\n- **Humidity**: ' + wx.humidity + '%\n- **Wind Speed**: ' + wx.wind + ' km/h' + forecastLines
+              };
+            }
+          } catch (_) {
+            trace.push('Open-Meteo weather lookup timed out or returned no match; falling back to general web search.');
+          }
+        }
+
+        // C. Dictionary Intent
+        const dictMatch = workingPrompt.match(/^(?:define|definition of|meaning of|what does)\s+["']?([a-zA-Z-]+)["']?(?:\s+mean)?\??$/i);
+        if (dictMatch) {
+          const word = dictMatch[1];
+          onStatus('Looking up "' + word + '" in Dictionary API...');
+          trace.push('Detected lexical definition intent for **' + word + '**. Querying Free Dictionary API.');
+          try {
+            const d = await fetchDictionary(word);
+            if (d && d.defs.length) {
+              sources.push(d.source);
+              trace.push('Retrieved ' + d.defs.length + ' definitions for **' + d.word + '**.');
+              const lines = d.defs.map((item, i) =>
+                (i + 1) + '. *(' + item.pos + ')* ' + item.def + (item.example ? '\n   > "' + item.example + '"' : '')
+              ).join('\n');
+              return {
+                intent: 'dictionary',
+                trace,
+                sources,
+                contextChunks: [d.source.summary],
+                directAnswer: '### ' + d.word + (d.phonetic ? ' `' + d.phonetic + '`' : '') + ' [1]\n' + lines
+              };
+            }
+          } catch (_) {
+            trace.push('Dictionary API returned no entry; falling back to Wikipedia.');
+          }
+        }
+
+        // D. Comparison Intent (X vs Y / compare X and Y)
+        const cmpMatch = workingPrompt.match(/(?:compare|difference between|differences between)\s+(.+?)\s+(?:and|vs\.?|versus)\s+(.+)/i) ||
+          workingPrompt.match(/^(.+?)\s+(?:vs\.?|versus)\s+(.+)$/i);
+        if (cmpMatch) {
+          const entityA = cmpMatch[1].replace(/[?!.]+$/, '').trim();
+          const entityB = cmpMatch[2].replace(/[?!.]+$/, '').trim();
+          onStatus('Researching "' + entityA + '" and "' + entityB + '" in parallel...');
+          trace.push('Detected comparative reasoning task: **' + entityA + '** vs. **' + entityB + '**.');
+          trace.push('Issuing parallel Wikipedia searches for both subjects to cross-reference core definitions and traits.');
+          const [resA, resB] = await Promise.all([
+            searchWikipedia(entityA, 1).catch(() => []),
+            searchWikipedia(entityB, 1).catch(() => [])
+          ]);
+          if (resA.length || resB.length) {
+            if (resA[0]) sources.push(resA[0]);
+            if (resB[0]) sources.push(resB[0]);
+            const idxA = resA[0] ? 1 : null;
+            const idxB = resB[0] ? (resA[0] ? 2 : 1) : null;
+            trace.push('Retrieved primary web summaries for ' + sources.length + ' of 2 subjects. Synthesizing structured comparison.');
+
+            const sumA = resA[0] ? trimSentences(resA[0].summary, 3) : 'No direct encyclopedic entry found.';
+            const sumB = resB[0] ? trimSentences(resB[0].summary, 3) : 'No direct encyclopedic entry found.';
+            contextChunks.push(entityA + ': ' + sumA, entityB + ': ' + sumB);
+
+            const answer = '### Comparing ' + (resA[0] ? resA[0].title : entityA) + ' & ' + (resB[0] ? resB[0].title : entityB) + '\n\n' +
+              '### ' + (resA[0] ? resA[0].title : entityA) + (idxA ? ' [' + idxA + ']' : '') + '\n' + sumA + '\n\n' +
+              '### ' + (resB[0] ? resB[0].title : entityB) + (idxB ? ' [' + idxB + ']' : '') + '\n' + sumB + '\n\n' +
+              '### Key Takeaway\n' +
+              '- Both concepts represent distinct frameworks or entities in their respective domains; use the cited source cards below to dive deeper into primary details, or ask me to focus on a specific dimension (such as history, real-world use cases, or pros and cons).';
+
+            return { intent: 'comparison', trace, sources, contextChunks, directAnswer: answer };
+          }
+        }
+
+        // E. Multi-Source Live Web Search (Wikipedia + Domain-Specific APIs)
+        const topic = extractCleanTopic(workingPrompt) || workingPrompt;
+        const wantsPapers = mode === 'research' || /\b(paper|papers|research|study|studies|journal|scientific|academic|literature review|doi)\b/i.test(lower);
+        const wantsNews = /\b(news|latest|trending|hacker news|tech|startup|release|update|ai model)\b/i.test(lower);
+        const wantsBooks = /\b(book|books|novel|author|literature|poem|wrote|written by)\b/i.test(lower);
+        const wantsCountry = /\b(country|capital of|population of|currency of)\b/i.test(lower);
+
+        const activePipelines = ['Wikipedia'];
+        if (wantsPapers) activePipelines.push('Crossref Academic');
+        if (wantsNews) activePipelines.push('Hacker News');
+        if (wantsBooks) activePipelines.push('Open Library');
+        if (wantsCountry) activePipelines.push('REST Countries');
+
+        onStatus('Searching ' + activePipelines.join(', ') + '...');
+        trace.push('Extracted search query: **"' + topic + '"**.');
+        trace.push('Dispatching live internet requests to: ' + activePipelines.join(', ') + '.');
+
+        const tasks = [
+          searchWikipedia(topic, mode === 'quick' ? 2 : 3).catch(() => []),
+          wantsPapers ? searchCrossref(topic, 3).catch(() => []) : Promise.resolve([]),
+          wantsNews ? searchHackerNews(topic, 3).catch(() => []) : Promise.resolve([]),
+          wantsBooks ? searchOpenLibrary(topic, 3).catch(() => []) : Promise.resolve([]),
+          wantsCountry ? fetchCountryInfo(topic.replace(/^(capital|population|currency)\s+of\s+/i, '').trim()).catch(() => null) : Promise.resolve(null)
+        ];
+
+        const [wikiRes, paperRes, hnRes, bookRes, countryRes] = await Promise.all(tasks);
+
+        if (countryRes) {
+          sources.push(countryRes.source);
+          contextChunks.push('Country Data (' + countryRes.name + '): ' + countryRes.source.summary);
+        }
+        wikiRes.forEach(w => {
+          sources.push(w);
+          contextChunks.push('Wikipedia (' + w.title + '): ' + trimSentences(w.summary, 3));
+        });
+        paperRes.forEach(p => {
+          sources.push(p);
+          contextChunks.push('Paper (' + p.title + '): ' + p.summary);
+        });
+        hnRes.forEach(h => {
+          sources.push(h);
+          contextChunks.push('Tech Discussion (' + h.title + '): ' + h.summary);
+        });
+        bookRes.forEach(b => {
+          sources.push(b);
+          contextChunks.push('Book (' + b.title + '): ' + b.summary);
+        });
+
+        trace.push('Collected **' + sources.length + ' live web source(s)** across queried endpoints.');
+
+        if (!sources.length) {
+          trace.push('No direct matches found on public web APIs for that exact phrasing.');
+          return {
+            intent: 'no_results',
+            trace,
+            sources: [],
+            contextChunks: [],
+            directAnswer: 'I searched live web resources for **"' + topic + '"**, but didn\'t find a strong direct match.\n\nTry rephrasing with key nouns (for example, `"quantum computing"` or `"weather in Bhubaneswar"`), or connect a **Gemini** or **OpenAI** API key in **Settings** for open-ended generative answers.'
+          };
+        }
+
+        // Synthesize structured response from live sources
+        trace.push('Synthesizing verified facts, assigning inline citations `[1]`–`[' + sources.length + ']`, and structuring output for **' + mode + '** mode.');
+
+        const sections = [];
+
+        if (countryRes) {
+          const cIdx = sources.indexOf(countryRes.source) + 1;
+          sections.push(
+            '### ' + countryRes.name + ' — Quick Facts [' + cIdx + ']\n' +
+            '- **Official Name**: ' + countryRes.official + '\n' +
+            '- **Capital**: ' + countryRes.capital + '\n' +
+            '- **Region**: ' + countryRes.region + '\n' +
+            '- **Population**: ' + countryRes.population + ' · **Area**: ' + countryRes.area + '\n' +
+            '- **Languages**: ' + countryRes.languages + ' · **Currency**: ' + countryRes.currencies
+          );
+        }
+
+        if (wikiRes.length) {
+          const primary = wikiRes[0];
+          const pIdx = sources.indexOf(primary) + 1;
+          const sentencesCount = mode === 'quick' ? 2 : (mode === 'deep' ? 5 : 3);
+          sections.push('### ' + primary.title + ' [' + pIdx + ']\n' + trimSentences(primary.summary, sentencesCount));
+
+          if (wikiRes.length > 1 && mode !== 'quick') {
+            const relatedBullets = wikiRes.slice(1).map(item => {
+              const rIdx = sources.indexOf(item) + 1;
+              return '- **' + item.title + '** [' + rIdx + ']: ' + trimSentences(item.summary, 2);
+            }).join('\n');
+            sections.push('### Related Context\n' + relatedBullets);
+          }
+        }
+
+        if (paperRes.length) {
+          const paperBullets = paperRes.map(p => {
+            const idx = sources.indexOf(p) + 1;
+            return '- **' + p.title + '** [' + idx + '] — ' + p.summary;
+          }).join('\n');
+          sections.push('### Academic Research Papers\n' + paperBullets);
+        }
+
+        if (bookRes.length) {
+          const bookBullets = bookRes.map(b => {
+            const idx = sources.indexOf(b) + 1;
+            return '- **' + b.title + '** [' + idx + '] — ' + b.summary;
+          }).join('\n');
+          sections.push('### Notable Books & Publications\n' + bookBullets);
+        }
+
+        if (hnRes.length) {
+          const hnBullets = hnRes.map(h => {
+            const idx = sources.indexOf(h) + 1;
+            return '- **' + h.title + '** [' + idx + '] (' + h.summary + ')';
+          }).join('\n');
+          sections.push('### Recent Tech & Community Discussions\n' + hnBullets);
+        }
+
+        if (mode === 'deep') {
+          sections.push(
+            '### Analytical Angle\n' +
+            '- **Evidence Base**: Grounded across ' + sources.length + ' live source(s) retrieved right now.\n' +
+            '- **Next Step**: Ask me to compare **' + (wikiRes[0] ? wikiRes[0].title : topic) + '** with another concept, pull peer-reviewed papers on a subtopic, or connect a Gemini API key in Settings for custom synthesis.'
+          );
+        }
+
+        return {
+          intent: 'web_synthesis',
+          trace,
+          sources,
+          contextChunks,
+          directAnswer: sections.join('\n\n')
+        };
+      }
+
+      // =========================================================================
+      // 6. EXTERNAL LLM CONNECTORS (Gemini with Google Search / OpenAI-Compat)
+      // =========================================================================
+      async function callGeminiProvider(prompt, history, onStatus) {
+        const key = (state.settings.geminiKey || '').trim();
+        if (!key) throw new Error('Please add your Gemini API key in Settings first.');
+
+        const model = state.settings.geminiModel || 'gemini-2.5-flash';
+        const useSearch = state.settings.webSearch && state.settings.geminiSearch;
+        const trace = [
+          'Routing request to **Google Gemini (' + model + ')**.',
+          useSearch ? 'Google Search Grounding enabled — Gemini will query live web data.' : 'Running without Google Search Grounding.'
+        ];
+
+        onStatus(useSearch ? 'Gemini is searching the web & thinking...' : 'Gemini is thinking...');
+
+        const contents = history.slice(-8).map(m => ({
+          role: m.role === 'assistant' ? 'model' : 'user',
+          parts: [{ text: m.content }]
+        }));
+        contents.push({ role: 'user', parts: [{ text: prompt }] });
+
+        const body = {
+          system_instruction: { parts: [{ text: state.settings.systemPrompt || DEFAULT_SETTINGS.systemPrompt }] },
+          contents: contents
+        };
+        if (useSearch) {
+          body.tools = [{ google_search: {} }];
+        }
+
+        const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(key);
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: state.abortController ? state.abortController.signal : undefined
+        });
+
+        if (!res.ok) {
+          const errText = await res.text().catch(() => '');
+          throw new Error('Gemini API error (' + res.status + '): ' + (errText.slice(0, 160) || 'Check your API key and model.'));
+        }
+
+        const data = await res.json();
+        const candidate = data && data.candidates && data.candidates[0];
+        if (!candidate || !candidate.content || !candidate.content.parts) {
+          throw new Error('Gemini returned an empty response.');
+        }
+
+        const answerText = candidate.content.parts.map(p => p.text || '').join('\n').trim();
+        const sources = [];
+        const chunks = candidate.groundingMetadata && candidate.groundingMetadata.groundingChunks;
+        if (Array.isArray(chunks)) {
+          chunks.forEach(ch => {
+            if (ch.web && ch.web.uri) {
+              sources.push({
+                source: 'Google Search',
+                icon: 'globe',
+                title: ch.web.title || ch.web.uri,
+                url: ch.web.uri,
+                summary: ''
+              });
+            }
+          });
+        }
+        if (sources.length) {
+          trace.push('Gemini grounded its response using **' + sources.length + ' Google Search source(s)**.');
+        } else {
+          trace.push('Response generated successfully by ' + model + '.');
+        }
+
+        return { answer: answerText, trace, sources };
+      }
+
+      async function callOpenAIProvider(prompt, history, onStatus) {
+        const key = (state.settings.openaiKey || '').trim();
+        const endpoint = (state.settings.openaiUrl || '').trim();
+        const model = (state.settings.openaiModel || 'gpt-4o-mini').trim();
+        if (!key || !endpoint) throw new Error('Please configure your OpenAI-compatible Endpoint URL and API Key in Settings.');
+
+        let webSources = [];
+        let webContextText = '';
+        const trace = ['Routing request to **' + model + '** via OpenAI-compatible API.'];
+
+        if (state.settings.webSearch) {
+          onStatus('Fetching live web context for ' + model + '...');
+          const webData = await gatherLiveInternetContext(prompt, history, state.settings.mode, onStatus);
+          webSources = webData.sources || [];
+          if (webData.contextChunks && webData.contextChunks.length) {
+            webContextText = '\n\n[Live Internet Context Retrieved Now]\n' +
+              webData.contextChunks.map((c, i) => '[' + (i + 1) + '] ' + c).join('\n');
+            trace.push('Injected **' + webSources.length + ' live web source(s)** into the model prompt for grounded reasoning.');
+          }
+        }
+
+        onStatus(model + ' is thinking...');
+        const messages = [
+          { role: 'system', content: (state.settings.systemPrompt || DEFAULT_SETTINGS.systemPrompt) + webContextText }
+        ];
+        history.slice(-8).forEach(m => {
+          messages.push({ role: m.role, content: m.content });
+        });
+        messages.push({ role: 'user', content: prompt });
+
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + key
+          },
+          body: JSON.stringify({ model: model, messages: messages, temperature: 0.6 }),
+          signal: state.abortController ? state.abortController.signal : undefined
+        });
+
+        if (!res.ok) {
+          const errText = await res.text().catch(() => '');
+          throw new Error('API error (' + res.status + '): ' + (errText.slice(0, 160) || 'Verify endpoint and key.'));
+        }
+
+        const data = await res.json();
+        const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+        if (!content) throw new Error('Model returned an empty response.');
+        trace.push('Completed generation via ' + model + '.');
+        return { answer: content.trim(), trace, sources: webSources };
+      }
+
+      // =========================================================================
+      // 7. CHAT OPERATIONS & STREAMING SIMULATION
+      // =========================================================================
+      function createNewChat(shouldRender) {
+        const chat = {
+          id: uid('chat'),
+          title: 'New Conversation',
+          createdAt: Date.now(),
+          messages: []
+        };
+        state.chats.unshift(chat);
+        state.activeChatId = chat.id;
+        saveState();
+        if (shouldRender !== false) {
+          renderAll();
+          closeMobileSidebar();
+          dom.promptInput.focus();
+        }
+      }
+
+      function deleteChat(chatId) {
+        state.chats = state.chats.filter(c => c.id !== chatId);
+        if (!state.chats.length) {
+          createNewChat(false);
+        } else if (state.activeChatId === chatId) {
+          state.activeChatId = state.chats[0].id;
+        }
+        saveState();
+        renderAll();
+        showToast('Chat deleted');
+      }
+
+      async function handleSendMessage(overrideText) {
+        if (state.isGenerating) return;
+        const text = (typeof overrideText === 'string' ? overrideText : dom.promptInput.value).trim();
+        if (!text) return;
+
+        const chat = getActiveChat();
+        const priorHistory = chat.messages.slice();
+
+        // Add user message
+        const userMsg = {
+          id: uid('msg'),
+          role: 'user',
+          content: text,
+          timestamp: Date.now()
+        };
+        chat.messages.push(userMsg);
+        if (chat.messages.length === 1 || chat.title === 'New Conversation') {
+          chat.title = text.length > 42 ? text.slice(0, 42) + '…' : text;
+        }
+
+        // Add pending assistant message
+        const assistantMsg = {
+          id: uid('msg'),
+          role: 'assistant',
+          content: '',
+          statusText: 'Thinking...',
+          thinking: [],
+          thinkDuration: null,
+          sources: [],
+          isStreaming: true,
+          feedback: null,
+          timestamp: Date.now()
+        };
+        chat.messages.push(assistantMsg);
+
+        dom.promptInput.value = '';
+        autoResizeTextarea();
+        state.isGenerating = true;
+        state.stopStreamFlag = false;
+        state.abortController = new AbortController();
+        updateComposerControls();
+        saveState();
+        renderAll();
+        scrollToBottom();
+
+        const startTime = performance.now();
+
+        const setStatus = (statusStr) => {
+          assistantMsg.statusText = statusStr;
+          const el = document.getElementById('status_' + assistantMsg.id);
+          if (el) el.textContent = statusStr;
+        };
+
+        try {
+          let result;
+          if (state.settings.provider === 'gemini') {
+            result = await callGeminiProvider(text, priorHistory, setStatus);
+          } else if (state.settings.provider === 'openai') {
+            result = await callOpenAIProvider(text, priorHistory, setStatus);
+          } else {
+            const builtIn = await gatherLiveInternetContext(text, priorHistory, state.settings.mode, setStatus);
+            result = {
+              answer: builtIn.directAnswer,
+              trace: builtIn.trace,
+              sources: builtIn.sources
+            };
+          }
+
+          const elapsedSec = ((performance.now() - startTime) / 1000).toFixed(1);
+          assistantMsg.thinking = result.trace || [];
+          assistantMsg.sources = result.sources || [];
+          assistantMsg.thinkDuration = elapsedSec;
+          assistantMsg.statusText = '';
+
+          // Smooth streaming effect
+          const fullText = result.answer || 'No response generated.';
+          const tokens = fullText.split(/(\s+)/);
+          let built = '';
+          const stepSize = tokens.length > 160 ? 6 : 3;
+
+          renderMessages();
+          scrollToBottom();
+
+          for (let i = 0; i < tokens.length; i += stepSize) {
+            if (state.stopStreamFlag) break;
+            built += tokens.slice(i, i + stepSize).join('');
+            assistantMsg.content = built;
+            const bodyEl = document.getElementById('body_' + assistantMsg.id);
+            if (bodyEl) {
+              bodyEl.innerHTML = renderMarkdown(assistantMsg.content, assistantMsg.sources);
+            }
+            scrollToBottom();
+            await new Promise(r => setTimeout(r, 16));
+          }
+          if (!state.stopStreamFlag) {
+            assistantMsg.content = fullText;
+          } else if (!assistantMsg.content) {
+            assistantMsg.content = '*Generation stopped.*';
+          }
+        } catch (err) {
+          const isAbort = err && err.name === 'AbortError';
+          assistantMsg.content = isAbort
+            ? '*Generation stopped by user.*'
+            : 'I encountered an issue while fetching the response: **' + escapeHtml(err && err.message ? err.message : 'Network error') + '**.\n\nIf you are using an external API key, verify it in **Settings**, or switch back to the **Built-in Live Web Engine**.';
+          assistantMsg.thinking = assistantMsg.thinking.length ? assistantMsg.thinking : ['Request interrupted or failed: ' + (err && err.message ? err.message : 'Unknown error')];
+        } finally {
+          assistantMsg.isStreaming = false;
+          assistantMsg.statusText = '';
+          state.isGenerating = false;
+          state.abortController = null;
+          updateComposerControls();
+          saveState();
+          renderAll();
+          scrollToBottom();
+        }
+      }
+
+      function stopGeneration() {
+        state.stopStreamFlag = true;
+        if (state.abortController) {
+          try { state.abortController.abort(); } catch (_) {}
+        }
+      }
+
+      function regenerateMessage(msgId) {
+        if (state.isGenerating) return;
+        const chat = getActiveChat();
+        const idx = chat.messages.findIndex(m => m.id === msgId);
+        if (idx <= 0) return;
+        const prevUser = chat.messages[idx - 1];
+        if (!prevUser || prevUser.role !== 'user') return;
+        const promptText = prevUser.content;
+        chat.messages = chat.messages.slice(0, idx - 1);
+        saveState();
+        handleSendMessage(promptText);
+      }
+
+      function toggleSpeak(msgId, text) {
+        if (!('speechSynthesis' in window)) {
+          showToast('Speech synthesis not supported in this browser');
+          return;
+        }
+        if (state.speakingMsgId === msgId) {
+          window.speechSynthesis.cancel();
+          state.speakingMsgId = null;
+          renderMessages();
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const clean = text.replace(/[#*`>\[\]]/g, '').replace(/\(\s*https?:\/\/[^)]+\)/g, '');
+        const utter = new SpeechSynthesisUtterance(clean);
+        utter.onend = () => {
+          state.speakingMsgId = null;
+          renderMessages();
+        };
+        state.speakingMsgId = msgId;
+        window.speechSynthesis.speak(utter);
+        renderMessages();
+      }
+
+      function exportActiveChat() {
+        const chat = getActiveChat();
+        if (!chat || !chat.messages.length) {
+          showToast('Nothing to export yet');
+          return;
+        }
+        let md = '# ' + chat.title + '\n\n';
+        chat.messages.forEach(m => {
+          md += '## ' + (m.role === 'user' ? 'User' : 'AstraMind AI') + '\n\n' + m.content + '\n\n';
+          if (m.sources && m.sources.length) {
+            md += '**Sources:**\n' + m.sources.map((s, i) => (i + 1) + '. [' + s.title + '](' + s.url + ') (' + s.source + ')').join('\n') + '\n\n';
+          }
+        });
+        const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = (chat.title.replace(/[^a-z0-9]+/gi, '_').toLowerCase() || 'astramind_chat') + '.md';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Exported chat as Markdown');
+      }
+
+      // =========================================================================
+      // 8. RENDERING
+      // =========================================================================
+      function applyTheme() {
+        const isDark = state.settings.theme === 'dark';
+        document.documentElement.classList.toggle('dark', isDark);
+        dom.themeIcon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+      }
+
+      function renderHeaderAndSidebarMeta() {
+        const chat = getActiveChat();
+        dom.activeChatTitle.textContent = chat ? chat.title : 'New Conversation';
+
+        // Provider badges
+        const p = state.settings.provider;
+        if (p === 'gemini') {
+          dom.sidebarEngineBadge.textContent = state.settings.geminiKey ? 'Gemini + Search' : 'Gemini (Key Needed)';
+          dom.providerPill.textContent = 'Gemini';
+        } else if (p === 'openai') {
+          dom.sidebarEngineBadge.textContent = state.settings.openaiKey ? state.settings.openaiModel : 'OpenAI (Key Needed)';
+          dom.providerPill.textContent = 'API';
+        } else {
+          dom.sidebarEngineBadge.textContent = 'Live Web Engine';
+          dom.providerPill.textContent = 'Free';
+        }
+
+        // Web Toggle
+        const webOn = state.settings.webSearch;
+        dom.webToggleState.textContent = webOn ? 'On' : 'Off';
+        dom.webToggleBtn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition ' +
+          (webOn
+            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
+            : 'bg-slate-100 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-500');
+
+        // Think Toggle
+        const thinkOn = state.settings.showThinking;
+        dom.thinkToggleState.textContent = thinkOn ? 'On' : 'Off';
+        dom.thinkToggleBtn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition ' +
+          (thinkOn
+            ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-700 dark:text-indigo-400'
+            : 'bg-slate-100 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-500');
+
+        // Mode buttons
+        const modeLabels = { auto: 'Auto Web', deep: 'Deep Think', research: 'Research', quick: 'Quick' };
+        const modeIcons = { auto: 'globe', deep: 'brain', research: 'book-open', quick: 'zap' };
+        dom.modeBtns.forEach(btn => {
+          const active = btn.dataset.mode === state.settings.mode;
+          btn.className = 'mode-btn flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium border transition text-left ' +
+            (active
+              ? 'bg-indigo-600/12 dark:bg-indigo-500/20 border-indigo-500/50 text-indigo-700 dark:text-indigo-300'
+              : 'bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700');
+        });
+        dom.composerModeTag.innerHTML = '<i data-lucide="' + modeIcons[state.settings.mode] + '" class="w-3 h-3"></i><span>' + modeLabels[state.settings.mode] + '</span>';
+      }
+
+      function renderChatHistory() {
+        dom.chatCountBadge.textContent = String(state.chats.length);
+        dom.chatHistoryList.innerHTML = state.chats.map(c => {
+          const isActive = c.id === state.activeChatId;
+          return '<div class="group flex items-center justify-between gap-1 px-2.5 py-2 rounded-xl text-xs cursor-pointer transition ' +
+            (isActive
+              ? 'bg-slate-100 dark:bg-slate-800/90 text-slate-900 dark:text-white font-semibold'
+              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-slate-800/40') +
+            '" data-chat-id="' + c.id + '">' +
+            '<div class="flex items-center gap-2 min-w-0 flex-1 chat-select-area">' +
+              '<i data-lucide="message-square" class="w-3.5 h-3.5 shrink-0 opacity-70"></i>' +
+              '<span class="truncate">' + escapeHtml(c.title) + '</span>' +
+            '</div>' +
+            '<button type="button" class="delete-chat-btn opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 rounded-md text-slate-400 hover:text-rose-500 transition" data-delete-id="' + c.id + '" aria-label="Delete chat">' +
+              '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i>' +
+            '</button>' +
+          '</div>';
+        }).join('');
+      }
+
+      function renderWelcomeScreen() {
+        const starters = [
+          { icon: 'cpu', label: 'How does quantum computing work?', desc: 'Live web knowledge + clear breakdown' },
+          { icon: 'cloud-sun', label: 'What is the weather in Tokyo?', desc: 'Real-time Open-Meteo telemetry' },
+          { icon: 'graduation-cap', label: 'Find research papers on artificial intelligence', desc: 'Crossref peer-reviewed citations' },
+          { icon: 'scale', label: 'Compare stoicism and existentialism', desc: 'Parallel multi-source synthesis' }
+        ];
+
+        dom.chatContainer.innerHTML =
+          '<div class="pt-6 sm:pt-12 pb-4 flex flex-col items-center text-center">' +
+            '<div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 mb-4">' +
+              '<i data-lucide="sparkles" class="w-7 h-7"></i>' +
+            '</div>' +
+            '<h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white mb-2">What can I research or think through?</h2>' +
+            '<p class="text-sm text-slate-500 dark:text-slate-400 max-w-lg mb-6">Powered by live internet data resources with transparent step-by-step reasoning and clickable citations. Works immediately—or connect a Gemini / OpenAI key in Settings.</p>' +
+            '<div class="flex flex-wrap items-center justify-center gap-2 mb-8">' +
+              '<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20"><i data-lucide="globe" class="w-3.5 h-3.5"></i>Live Web Data</span>' +
+              '<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border border-indigo-500/20"><i data-lucide="brain" class="w-3.5 h-3.5"></i>Visible Thinking Trace</span>' +
+              '<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border border-cyan-500/20"><i data-lucide="link" class="w-3.5 h-3.5"></i>Verified Citations</span>' +
+            '</div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full text-left">' +
+              starters.map(s =>
+                '<button type="button" class="starter-btn group p-4 rounded-2xl bg-white dark:bg-[#131a2c] border border-slate-200 dark:border-slate-800 hover:border-indigo-500/60 dark:hover:border-indigo-500/60 hover:shadow-md transition text-left" data-prompt="' + escapeHtml(s.label) + '">' +
+                  '<div class="flex items-start gap-3">' +
+                    '<div class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 group-hover:bg-indigo-600 group-hover:text-white transition">' +
+                      '<i data-lucide="' + s.icon + '" class="w-4 h-4"></i>' +
+                    '</div>' +
+                    '<div class="min-w-0">' +
+                      '<div class="text-sm font-semibold text-slate-800 dark:text-slate-100 leading-snug">' + escapeHtml(s.label) + '</div>' +
+                      '<div class="text-xs text-slate-500 dark:text-slate-400 mt-1">' + escapeHtml(s.desc) + '</div>' +
+                    '</div>' +
+                  '</div>' +
+                '</button>'
+              ).join('') +
+            '</div>' +
+          '</div>';
+      }
+
+      function renderMessages() {
+        const chat = getActiveChat();
+        if (!chat || !chat.messages.length) {
+          renderWelcomeScreen();
+          lucide.createIcons();
+          return;
+        }
+
+        dom.chatContainer.innerHTML = chat.messages.map(msg => {
+          if (msg.role === 'user') {
+            return '<div class="flex justify-end">' +
+              '<div class="max-w-[85%] sm:max-w-[78%] rounded-2xl rounded-tr-sm px-4 py-3 bg-indigo-600 text-white text-sm leading-relaxed shadow-sm whitespace-pre-wrap break-words">' +
+                escapeHtml(msg.content) +
+              '</div>' +
+            '</div>';
+          }
+
+          // Assistant message
+          const showThinkingBlock = state.settings.showThinking && msg.thinking && msg.thinking.length > 0;
+          const thinkingHtml = showThinkingBlock
+            ? '<details class="mb-3 rounded-xl bg-slate-100/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/60 overflow-hidden group">' +
+                '<summary class="px-3.5 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer flex items-center justify-between select-none hover:bg-slate-200/50 dark:hover:bg-slate-800/80 transition">' +
+                  '<span class="flex items-center gap-2">' +
+                    '<i data-lucide="brain" class="w-3.5 h-3.5 text-indigo-500"></i>' +
+                    '<span>Thinking Process' + (msg.thinkDuration ? ' · ' + msg.thinkDuration + 's' : '') + '</span>' +
+                  '</span>' +
+                  '<i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform group-open:rotate-180"></i>' +
+                '</summary>' +
+                '<div class="px-3.5 py-2.5 border-t border-slate-200/70 dark:border-slate-700/50 space-y-1.5 text-xs text-slate-600 dark:text-slate-400">' +
+                  msg.thinking.map((step, idx) =>
+                    '<div class="flex items-start gap-2"><span class="text-indigo-500 font-semibold shrink-0">' + (idx + 1) + '.</span><span>' + renderMarkdown(step, []) + '</span></div>'
+                  ).join('') +
+                '</div>' +
+              '</details>'
+            : '';
+
+          const statusHtml = msg.isStreaming && msg.statusText
+            ? '<div class="mb-3 inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-xs font-medium text-indigo-600 dark:text-indigo-400">' +
+                '<span class="flex items-center gap-1"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></span>' +
+                '<span id="status_' + msg.id + '">' + escapeHtml(msg.statusText) + '</span>' +
+              '</div>'
+            : '';
+
+          const sourcesHtml = (msg.sources && msg.sources.length)
+            ? '<div class="mt-3.5 pt-3 border-t border-slate-200/80 dark:border-slate-800">' +
+                '<div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2 flex items-center gap-1.5"><i data-lucide="globe" class="w-3 h-3"></i><span>Internet Sources (' + msg.sources.length + ')</span></div>' +
+                '<div class="flex flex-wrap gap-2">' +
+                  msg.sources.map((src, idx) =>
+                    '<a href="' + escapeHtml(src.url) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 max-w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 hover:bg-indigo-500/10 border border-slate-200 dark:border-slate-700/80 hover:border-indigo-500/40 text-xs transition">' +
+                      '<span class="w-4 h-4 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 text-[10px] font-bold flex items-center justify-center shrink-0">' + (idx + 1) + '</span>' +
+                      '<span class="truncate max-w-[180px] font-medium text-slate-700 dark:text-slate-200">' + escapeHtml(src.title) + '</span>' +
+                      '<span class="text-[10px] text-slate-400 shrink-0">' + escapeHtml(src.source) + '</span>' +
+                    '</a>'
+                  ).join('') +
+                '</div>' +
+              '</div>'
+            : '';
+
+          const actionsHtml = !msg.isStreaming
+            ? '<div class="mt-2.5 flex items-center gap-1 text-slate-400">' +
+                '<button type="button" class="msg-copy-btn p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 transition" data-msg-id="' + msg.id + '" title="Copy answer"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>' +
+                '<button type="button" class="msg-regen-btn p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 transition" data-msg-id="' + msg.id + '" title="Regenerate"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i></button>' +
+                '<button type="button" class="msg-speak-btn p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition ' + (state.speakingMsgId === msg.id ? 'text-indigo-500' : 'hover:text-slate-700 dark:hover:text-slate-200') + '" data-msg-id="' + msg.id + '" title="Read aloud"><i data-lucide="' + (state.speakingMsgId === msg.id ? 'volume-x' : 'volume-2') + '" class="w-3.5 h-3.5"></i></button>' +
+                '<button type="button" class="msg-like-btn p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition ' + (msg.feedback === 'up' ? 'text-emerald-500' : 'hover:text-slate-700 dark:hover:text-slate-200') + '" data-msg-id="' + msg.id + '" title="Helpful"><i data-lucide="thumbs-up" class="w-3.5 h-3.5"></i></button>' +
+                '<button type="button" class="msg-dislike-btn p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition ' + (msg.feedback === 'down' ? 'text-rose-500' : 'hover:text-slate-700 dark:hover:text-slate-200') + '" data-msg-id="' + msg.id + '" title="Not helpful"><i data-lucide="thumbs-down" class="w-3.5 h-3.5"></i></button>' +
+              '</div>'
+            : '';
+
+          return '<div class="flex items-start gap-3">' +
+            '<div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-500 flex items-center justify-center text-white shadow-sm shrink-0 mt-0.5">' +
+              '<i data-lucide="sparkles" class="w-4 h-4"></i>' +
+            '</div>' +
+            '<div class="flex-1 min-w-0 bg-white dark:bg-[#131a2c] border border-slate-200/80 dark:border-slate-800/90 rounded-2xl rounded-tl-sm px-4 py-3.5 shadow-xs">' +
+              statusHtml +
+              thinkingHtml +
+              '<div id="body_' + msg.id + '" class="md-body text-sm text-slate-800 dark:text-slate-100 break-words">' +
+                (msg.content ? renderMarkdown(msg.content, msg.sources) : '') +
+              '</div>' +
+              sourcesHtml +
+              actionsHtml +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        lucide.createIcons();
+      }
+
+      function renderAll() {
+        applyTheme();
+        renderHeaderAndSidebarMeta();
+        renderChatHistory();
+        renderMessages();
+        lucide.createIcons();
+      }
+
+      function updateComposerControls() {
+        dom.sendBtn.disabled = state.isGenerating;
+        if (state.isGenerating) {
+          dom.stopGenBtn.classList.remove('hidden');
+          dom.stopGenBtn.classList.add('inline-flex');
+        } else {
+          dom.stopGenBtn.classList.add('hidden');
+          dom.stopGenBtn.classList.remove('inline-flex');
+        }
+      }
+
+      function scrollToBottom() {
+        dom.chatScrollArea.scrollTop = dom.chatScrollArea.scrollHeight;
+      }
+
+      function autoResizeTextarea() {
+        dom.promptInput.style.height = 'auto';
+        dom.promptInput.style.height = Math.min(dom.promptInput.scrollHeight, 176) + 'px';
+      }
+
+      // =========================================================================
+      // 9. SIDEBAR & SETTINGS MODAL HANDLERS
+      // =========================================================================
+      function openMobileSidebar() {
+        dom.sidebar.classList.remove('-translate-x-full');
+        dom.sidebarBackdrop.classList.remove('hidden');
+      }
+
+      function closeMobileSidebar() {
+        dom.sidebar.classList.add('-translate-x-full');
+        dom.sidebarBackdrop.classList.add('hidden');
+      }
+
+      function updateProviderFieldsVisibility() {
+        const val = dom.providerSelect.value;
+        dom.geminiFields.classList.toggle('hidden', val !== 'gemini');
+        dom.openaiFields.classList.toggle('hidden', val !== 'openai');
+        if (val === 'builtin') {
+          dom.providerDesc.textContent = 'Queries live public internet APIs (Wikipedia, Crossref, Open-Meteo, Hacker News, Open Library, Dictionary, REST Countries) and synthesizes structured answers with thinking traces.';
+        } else if (val === 'gemini') {
+          dom.providerDesc.textContent = 'Connects directly to Google Gemini from your browser with optional live Google Search Grounding for up-to-the-minute answers.';
+        } else {
+          dom.providerDesc.textContent = 'Connects to OpenAI, Groq, OpenRouter, or any CORS-enabled OpenAI-compatible chat completions endpoint.';
+        }
+      }
+
+      function openSettingsModal() {
+        dom.providerSelect.value = state.settings.provider;
+        dom.geminiKeyInput.value = state.settings.geminiKey || '';
+        dom.geminiModelSelect.value = state.settings.geminiModel || 'gemini-2.5-flash';
+        dom.geminiSearchCheck.checked = Boolean(state.settings.geminiSearch);
+        dom.openaiUrlInput.value = state.settings.openaiUrl || DEFAULT_SETTINGS.openaiUrl;
+        dom.openaiKeyInput.value = state.settings.openaiKey || '';
+        dom.openaiModelInput.value = state.settings.openaiModel || 'gpt-4o-mini';
+        dom.systemPromptInput.value = state.settings.systemPrompt || DEFAULT_SETTINGS.systemPrompt;
+        state.confirmClearArmed = false;
+        dom.clearAllChatsBtn.textContent = 'Clear All History';
+        updateProviderFieldsVisibility();
+        dom.settingsModal.classList.remove('hidden');
+        dom.settingsModal.classList.add('flex');
+      }
+
+      function closeSettingsModal() {
+        dom.settingsModal.classList.add('hidden');
+        dom.settingsModal.classList.remove('flex');
+      }
+
+      function saveSettingsFromModal() {
+        state.settings.provider = dom.providerSelect.value;
+        state.settings.geminiKey = dom.geminiKeyInput.value.trim();
+        state.settings.geminiModel = dom.geminiModelSelect.value;
+        state.settings.geminiSearch = dom.geminiSearchCheck.checked;
+        state.settings.openaiUrl = dom.openaiUrlInput.value.trim() || DEFAULT_SETTINGS.openaiUrl;
+        state.settings.openaiKey = dom.openaiKeyInput.value.trim();
+        state.settings.openaiModel = dom.openaiModelInput.value.trim() || 'gpt-4o-mini';
+        state.settings.systemPrompt = dom.systemPromptInput.value.trim() || DEFAULT_SETTINGS.systemPrompt;
+        saveState();
+        renderHeaderAndSidebarMeta();
+        lucide.createIcons();
+        closeSettingsModal();
+        showToast('Engine settings saved');
+      }
+
+      // =========================================================================
+      // 10. EVENT LISTENERS
+      // =========================================================================
+      dom.openSidebarBtn.addEventListener('click', openMobileSidebar);
+      dom.closeSidebarBtn.addEventListener('click', closeMobileSidebar);
+      dom.sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+      dom.newChatBtn.addEventListener('click', () => createNewChat(true));
+      dom.exportChatBtn.addEventListener('click', exportActiveChat);
+
+      dom.openSettingsBtn.addEventListener('click', openSettingsModal);
+      dom.headerSettingsBtn.addEventListener('click', openSettingsModal);
+      dom.closeSettingsBtn.addEventListener('click', closeSettingsModal);
+      dom.cancelSettingsBtn.addEventListener('click', closeSettingsModal);
+      dom.saveSettingsBtn.addEventListener('click', saveSettingsFromModal);
+      dom.providerSelect.addEventListener('change', updateProviderFieldsVisibility);
+
+      dom.settingsModal.addEventListener('click', (e) => {
+        if (e.target === dom.settingsModal) closeSettingsModal();
+      });
+
+      dom.clearAllChatsBtn.addEventListener('click', () => {
+        if (!state.confirmClearArmed) {
+          state.confirmClearArmed = true;
+          dom.clearAllChatsBtn.textContent = 'Click again to confirm';
+          return;
+        }
+        state.chats = [];
+        createNewChat(false);
+        saveState();
+        renderAll();
+        closeSettingsModal();
+        showToast('All chat history cleared');
+      });
+
+      dom.webToggleBtn.addEventListener('click', () => {
+        state.settings.webSearch = !state.settings.webSearch;
+        saveState();
+        renderHeaderAndSidebarMeta();
+        lucide.createIcons();
+        showToast('Live Web Search: ' + (state.settings.webSearch ? 'On' : 'Off'));
+      });
+
+      dom.thinkToggleBtn.addEventListener('click', () => {
+        state.settings.showThinking = !state.settings.showThinking;
+        saveState();
+        renderAll();
+        showToast('Thinking Trace: ' + (state.settings.showThinking ? 'Visible' : 'Hidden'));
+      });
+
+      dom.themeToggleBtn.addEventListener('click', () => {
+        state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
+        saveState();
+        applyTheme();
+        lucide.createIcons();
+      });
+
+      dom.modeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.settings.mode = btn.dataset.mode;
+          saveState();
+          renderHeaderAndSidebarMeta();
+          lucide.createIcons();
+          showToast('Switched to ' + btn.textContent.trim() + ' mode');
+        });
+      });
+
+      dom.sendBtn.addEventListener('click', () => handleSendMessage());
+      dom.stopGenBtn.addEventListener('click', stopGeneration);
+
+      dom.promptInput.addEventListener('input', autoResizeTextarea);
+      dom.promptInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          handleSendMessage();
+        }
+      });
+
+      // Delegated clicks for sidebar history
+      dom.chatHistoryList.addEventListener('click', (e) => {
+        const delBtn = e.target.closest('.delete-chat-btn');
+        if (delBtn) {
+          e.stopPropagation();
+          deleteChat(delBtn.dataset.deleteId);
+          return;
+        }
+        const row = e.target.closest('[data-chat-id]');
+        if (row) {
+          state.activeChatId = row.dataset.chatId;
+          saveState();
+          renderAll();
+          closeMobileSidebar();
+        }
+      });
+
+      // Delegated clicks for chat messages (starter cards, copy, regen, speak, feedback, code copy)
+      dom.chatContainer.addEventListener('click', (e) => {
+        const starter = e.target.closest('.starter-btn');
+        if (starter) {
+          handleSendMessage(starter.dataset.prompt);
+          return;
+        }
+
+        const copyCodeBtn = e.target.closest('.copy-code-btn');
+        if (copyCodeBtn) {
+          copyToClipboard(decodeURIComponent(copyCodeBtn.dataset.code || ''));
+          return;
+        }
+
+        const chat = getActiveChat();
+        if (!chat) return;
+
+        const copyBtn = e.target.closest('.msg-copy-btn');
+        if (copyBtn) {
+          const m = chat.messages.find(x => x.id === copyBtn.dataset.msgId);
+          if (m) copyToClipboard(m.content);
+          return;
+        }
+
+        const regenBtn = e.target.closest('.msg-regen-btn');
+        if (regenBtn) {
+          regenerateMessage(regenBtn.dataset.msgId);
+          return;
+        }
+
+        const speakBtn = e.target.closest('.msg-speak-btn');
+        if (speakBtn) {
+          const m = chat.messages.find(x => x.id === speakBtn.dataset.msgId);
+          if (m) toggleSpeak(m.id, m.content);
+          return;
+        }
+
+        const likeBtn = e.target.closest('.msg-like-btn');
+        if (likeBtn) {
+          const m = chat.messages.find(x => x.id === likeBtn.dataset.msgId);
+          if (m) {
+            m.feedback = m.feedback === 'up' ? null : 'up';
+            saveState();
+            renderMessages();
+          }
+          return;
+        }
+
+        const dislikeBtn = e.target.closest('.msg-dislike-btn');
+        if (dislikeBtn) {
+          const m = chat.messages.find(x => x.id === dislikeBtn.dataset.msgId);
+          if (m) {
+            m.feedback = m.feedback === 'down' ? null : 'down';
+            saveState();
+            renderMessages();
+          }
+        }
+      });
+
+      // =========================================================================
+      // 11. INIT
+      // =========================================================================
+      loadState();
+      renderAll();
+      updateComposerControls();
+
+      // =========================================================================
+      // 12. PWA INSTALL PROMPT & SERVICE WORKER REGISTRATION
+      // =========================================================================
+      let deferredInstallPrompt = null;
+      const installAppBtn = document.getElementById('installAppBtn');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (installAppBtn) {
+          installAppBtn.classList.remove('hidden');
+          installAppBtn.classList.add('flex');
+        }
+      });
+
+      if (installAppBtn) {
+        installAppBtn.addEventListener('click', async () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          try {
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice && choice.outcome === 'accepted') {
+              showToast('AstraMind AI installed!');
+            }
+          } catch (_) {}
+          deferredInstallPrompt = null;
+          installAppBtn.classList.add('hidden');
+          installAppBtn.classList.remove('flex');
+        });
+      }
+
+      window.addEventListener('appinstalled', () => {
+        if (installAppBtn) {
+          installAppBtn.classList.add('hidden');
+          installAppBtn.classList.remove('flex');
+        }
+      });
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
